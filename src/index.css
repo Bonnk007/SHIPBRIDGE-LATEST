@@ -300,3 +300,19 @@ input:focus, select:focus, textarea:focus {
 
 /* Streaming cursor for AI output */
 @keyframes sb-blink { 50% { opacity: 0; } }
+
+/* Multi-pane pages: side by side on desktop, stacked and scrolling on a phone. */
+.sb-converter-panes { display: grid; grid-template-columns: 1fr 1fr; }
+.sb-trigger-panes { display: grid; grid-template-columns: 320px 1fr; height: calc(100vh - 48px); overflow: hidden; }
+.sb-intel-panes { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+.sb-intel-main { flex: 1; overflow: auto; min-width: 0; }
+.sb-trace-panes { flex: 1; display: grid; grid-template-columns: 300px 1fr 6px var(--payload-w); min-height: 0; }
+.sb-compare-pickers { display: grid; grid-template-columns: 1fr auto 1fr; gap: 20px; align-items: stretch; margin-bottom: 22px; }
+@media (max-width: 768px) {
+  .sb-compare-pickers { grid-template-columns: 1fr; }
+  .sb-converter-panes { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+  .sb-trigger-panes { grid-template-columns: 1fr; height: auto; overflow: visible; }
+  .sb-intel-panes { flex-direction: column; overflow: auto; }
+  .sb-intel-panes > * { width: 100% !important; flex: none !important; height: auto !important; }
+  .sb-trace-panes { display: block; overflow: auto; }
+}

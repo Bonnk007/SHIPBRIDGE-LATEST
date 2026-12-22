@@ -107,7 +107,7 @@ export default function LiveTrigger() {
       body: JSON.stringify({ tokenUrl, clientId, clientSecret }),
     })
     const tokenData = await tokenRes.json()
-    if (tokenData.error) throw new Error('OAuth2 error: ' + tokenData.error)
+    if (tokenData.error) throw new Error(tokenData.error)
     tokenCacheRef.current = {
       token: tokenData.access_token,
       expiresAt: now + (Number(tokenData.expires_in) || 3600) * 1000,
@@ -206,7 +206,7 @@ export default function LiveTrigger() {
   const inp = { background:'var(--bg)', border:'1px solid var(--border)', borderRadius:6, padding:'7px 10px', fontSize:13, color:'var(--text)', fontFamily:'inherit', width:'100%', boxSizing:'border-box' }
 
   return (
-    <div style={{ display:'grid', gridTemplateColumns:'320px 1fr', height:'calc(100vh - 48px)', overflow:'hidden' }}>
+    <div className="sb-trigger-panes">
 
       {/* ── Left panel ─────────────────────────────────────── */}
       <div style={{ borderRight:'1px solid var(--border)', overflowY:'auto', background:'var(--bg2)' }}>
@@ -327,7 +327,7 @@ export default function LiveTrigger() {
           <div style={{ flex:1, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', color:'var(--text3)', gap:12 }}>
             <div style={{ fontSize:40, opacity:.2 }}>⚡</div>
             <div style={{ fontSize:16, fontWeight:600, color:'var(--text2)' }}>No response yet</div>
-            <div style={{ fontSize:13 }}>Fill in the config and click Send</div>
+            <div style={{ fontSize:13 }}>Fill in the config and click {method} to CPI</div>
           </div>
         ) : (
           <div style={{ padding:'18px 20px', flex:1, display:'flex', flexDirection:'column', gap:14 }}>

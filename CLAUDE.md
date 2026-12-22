@@ -8,10 +8,10 @@ Full project context is in **`PROJECT_CONTEXT.md`** — read that file first bef
 
 ## Quick facts
 
-- **Version:** 48.28.0
+- **Version:** 48.29.0
 - **Deployed:** live on Render
 - **Deadline:** July 24, 2026 (4-week plan from June 29)
-- **Test baseline:** 309 tests passing (`npx vitest run`)
+- **Test baseline:** 331 tests passing (`npx vitest run`)
 - **Working folder name:** `triggerflow_fixed` (legacy — do not rename)
 
 ## How to work here

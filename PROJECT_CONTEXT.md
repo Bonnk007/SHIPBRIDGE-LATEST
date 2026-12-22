@@ -18,7 +18,7 @@ A web-based **SAP CPI developer toolkit**. Aimed at CPI consultants (built for a
 5. **Converter** — XML/JSON/CSV/YAML/XSLT/Markdown converter.
 6. **Simulator** — REMOVED in v38. Real Trace replaced it; it read predicted state, Real Trace reads what CPI actually recorded.
 
-**Current version:** v48.23.0 (Checkpoint removed, redaction files consolidated, docs refreshed).
+**Current version:** v48.29.0 (see CHANGELOG_v48.29.0.md).
 **Live deployment:** hosted on Render (URL: user's own `shipbridge.onrender.com` variant).
 
 ---
@@ -37,7 +37,7 @@ A web-based **SAP CPI developer toolkit**. Aimed at CPI consultants (built for a
 
 ```
 triggerflow_fixed/                    # folder name is legacy — project is "shipbridge"
-├── package.json                      # name: "shipbridge", version: "48.23.0"
+├── package.json                      # name: "shipbridge", version: "48.29.0"
 ├── README.md
 ├── ROADMAP.md
 ├── PROJECT_CONTEXT.md                # <-- this file
@@ -74,7 +74,7 @@ triggerflow_fixed/                    # folder name is legacy — project is "sh
 - **Converter** — all format conversions + pretty-print + download.
 - **Documentation Spec Builder — Path A (Default Template):** Motiveminds format with 16 tokens. `POST /api/spec-docx` generates valid `.docx`. Verified end-to-end — sample output file exists.
 - **Documentation Spec Builder — Path B (Upload Your Own):** user uploads `.docx` with `{{TOKEN}}` placeholders. `POST /api/spec-scan-template` returns detected tokens. UI auto-generates form. Same substitution engine.
-- **59 unit tests pass** (Vitest). Build is clean.
+- **331 unit tests pass** (Vitest). Build is clean.
 - **Real Trace UI, redaction, Markdown export** — all built; the only thing not verified is the actual tenant response.
 
 ### 🟡 Real Trace — BLOCKED on BTP config, NOT a code problem
@@ -117,7 +117,7 @@ Debug journey already done (don't redo):
 5. **AI buttons are labeled "Generate"** — never "Draft with Claude."
 6. **Brown-only palette.** No blue/green/red anywhere in the UI. Status colors are all brown shades, differentiated by text labels not color. `--blue` CSS variable name kept but repointed to `#d9a066` (copper).
 7. **Template-base DOCX (not code-rebuilt).** Use user's real client `.docx` as master, substitute `{{TOKEN}}`s. Pixel-identical output. Do not code-generate documents from scratch.
-8. **Two-mode redaction:** Personal (default in-app, no masking) and Share-safe (required toggle before any export or AI call).
+8. **Two-mode redaction:** Personal (default in-app, no masking) and Share-safe (controls display and export). AI calls are always masked and only run when the user clicks Explain.
 9. **Screenshots are placed and captioned, never pixel-analyzed for facts.**
 10. **Simulator deleted (v38).** Real Trace was verified against a live tenant first — that was the gate, and it was a one-way door.
 11. **User communication style:** short, casual messages. Dislikes long preambles, dislikes re-asking questions when the answer is obvious. Prefers direct execution over extended planning discussions.
@@ -164,7 +164,7 @@ node server/index.js    # serves the built client
 ### Testing
 
 ```bash
-npx vitest run     # should show 59 tests passing
+npx vitest run     # should show 331 tests passing
 ```
 
 ---
@@ -213,7 +213,7 @@ For Real Trace to work, need: NEW service instance on `api` plan (not `integrati
 2. Check `package.json` version — if it's not v36+, ask before making changes.
 3. Look at `README.md` for user-facing feature descriptions.
 4. Look at `ROADMAP.md` for the priority list.
-5. Run `npx vitest run` to confirm 59 tests pass baseline.
+5. Run `npx vitest run` to confirm 331 tests pass baseline.
 
 **Rules of engagement:**
 - Follow the 11 locked design decisions above without re-asking.

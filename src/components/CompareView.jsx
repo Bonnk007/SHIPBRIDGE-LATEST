@@ -104,7 +104,7 @@ export default function CompareView({ registry }) {
     <div style={{ flex: 1, overflow: 'auto', padding: '24px 28px' }}>
       <Header hasDiff={!!diff} hasAny={!!(pkgA || pkgB)} onReset={reset} />
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 20, alignItems: 'stretch', marginBottom: 22 }}>
+      <div className="sb-compare-pickers">
         <PackagePicker
           label="Before" hint="e.g. current PRD version"
           pkg={pkgA} loading={loading === 'a'}

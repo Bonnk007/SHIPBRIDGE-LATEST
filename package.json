@@ -1,6 +1,6 @@
 {
   "name": "shipbridge",
-  "version": "48.28.0",
+  "version": "48.29.0",
   "private": true,
   "scripts": {
     "dev": "concurrently \"npm run dev:client\" \"npm run dev:server\"",
@@ -36,6 +36,9 @@
     "tailwindcss": "^3.4.4",
     "vite": "^5.3.1",
     "vitest": "^1.6.0"
+  },
+  "overrides": {
+    "qs": "^6.17.2"
   },
   "type": "module"
 }

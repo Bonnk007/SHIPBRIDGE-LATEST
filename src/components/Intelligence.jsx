@@ -114,7 +114,7 @@ export default function Intelligence({ registry, onUpload, onRename, onClear }) 
   }
 
   return (
-    <div style={{ flex: 1, display: 'flex', minHeight: 0, overflow: 'hidden' }}>
+    <div className="sb-intel-panes">
       <IntelligenceLeft
         flows={flows}
         flowFilter={flowFilter}
@@ -131,7 +131,7 @@ export default function Intelligence({ registry, onUpload, onRename, onClear }) 
         flowName={flowName}
       />
 
-      <div style={{ flex: 1, overflow: 'auto', minWidth: 0 }}>
+      <div className="sb-intel-main">
         {selected ? (
           <IntelligenceDetail
             selected={selected}
