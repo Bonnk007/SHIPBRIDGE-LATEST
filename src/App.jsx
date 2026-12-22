@@ -59,7 +59,14 @@ export default function App() {
   // detected by probing a gated endpoint and looking for a 401.
   useEffect(() => {
     fetch('/api/health').then(r => r.json()).then(d => setApiKeyOk(d.apiKeyConfigured)).catch(() => setApiKeyOk(false))
-    fetch('/api/spec-template').then(r => { if (r.status === 401) setLocked(true) }).catch(() => {})
+    fetch('/api/spec-template').then(async r => {
+      if (r.status === 429 && (await r.json().catch(() => ({}))).code === 'KEY_ATTEMPTS') return setLocked(true)
+      if (r.status !== 401) return
+      // A saved key that no longer works (it was changed on the server) must be
+      // dropped, or every request fails and the unlock screen never appears.
+      localStorage.removeItem('sb_app_key')
+      setLocked(true)
+    }).catch(() => {})
   }, [])
 
   // Browser back → landing
@@ -213,13 +220,18 @@ export default function App() {
 
   // Protected deployment with no stored key yet — ask for it before anything
   // else. A wrong key just re-locks; the key lives in localStorage only.
-  if (locked && !localStorage.getItem('sb_app_key')) {
+  if (locked) {
     return <UnlockGate onUnlock={(key) => {
       localStorage.setItem('sb_app_key', key)
-      fetch('/api/spec-template').then(r => {
-        if (r.status === 401) { localStorage.removeItem('sb_app_key'); alert('That access key was not accepted.') }
-        else setLocked(false)
-      }).catch(() => setLocked(false))
+      fetch('/api/spec-template').then(async r => {
+        if (r.ok) return setLocked(false)
+        localStorage.removeItem('sb_app_key')
+        const { error } = await r.json().catch(() => ({}))
+        alert(r.status === 401 ? 'That access key was not accepted.' : error || 'Could not unlock. Try again.')
+      }).catch(() => {
+        localStorage.removeItem('sb_app_key')
+        alert('Could not reach the server. Try again.')
+      })
     }} theme={theme} />
   }
 
