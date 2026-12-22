@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react'
 const COMMANDS = [
   { id:'goto-trace', label:'Go to Real Trace', desc:'Read execution trace from your CPI tenant', icon:'🛰', action:'goto-trace' },
   { id:'goto-trigger', label:'Open Live Trigger', desc:'Send real payload to CPI', icon:'🚀', action:'goto-trigger' },
+  { id:'goto-health', label:'Go to Health Check', desc:'Find problems in an iFlow before you deploy', icon:'🩺', action:'goto-health' },
   { id:'goto-intel', label:'Go to Intelligence', desc:'Cross-flow dependency analysis', icon:'🧠', action:'goto-intel' },
   { id:'goto-converter', label:'Go to Converter', desc:'Convert XML/JSON/CSV/YAML/XSLT', icon:'🔄', action:'goto-converter' },
   { id:'goto-docs', label:'Go to Documentation', desc:'Generate a Technical Specification', icon:'📄', action:'goto-docs' },

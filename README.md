@@ -23,6 +23,9 @@ Send payloads directly to a deployed CPI endpoint with OAuth2 or Basic Auth and 
 ### Intelligence — *know what breaks before you change it*
 Index every loaded flow and answer the question every CPI architect asks: *if I change this script, what stops working?* Surfaces shared scripts and mappings, ProcessDirect links, dead assets, and circular dependencies.
 
+### Health Check — *find problems before you deploy*
+Upload an iFlow ZIP and get a score with a list of what to fix: missing exception handling, passwords in scripts, hardcoded or unencrypted URLs, routers with no default, unused files and more. Fixed rules only: no AI and no tenant needed. Secret values are never shown, only where they are.
+
 ### Converter — *reshape payloads while you work*
 Convert between XML, JSON, CSV, YAML, run XSLT transforms, and render Markdown. Pretty-print and download.
 

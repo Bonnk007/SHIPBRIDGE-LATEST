@@ -12,6 +12,7 @@ import LiveTrigger from './components/LiveTrigger.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import CommandBar from './components/CommandBar.jsx'
 import Converter from './components/Converter.jsx'
+import HealthCheck from './components/HealthCheck.jsx'
 import { useState, useRef, useEffect } from 'react'
 import { parseZip, FLOW_COLORS } from './lib/parser.js'
 import { parsePackageZip } from './lib/packageParser.js'
@@ -23,6 +24,7 @@ const PAGES = [
   { id:'trace',     label:'Real Trace',    icon:'🛰' },
   { id:'trigger',   label:'Live Trigger',  icon:'🚀' },
   { id:'compare',   label:'Compare',       icon:'🔀', badge:'v2' },
+  { id:'health',    label:'Health Check',  icon:'🩺' },
   { id:'intel',     label:'Intelligence',  icon:'🧠' },
   { id:'converter', label:'Converter',     icon:'🔄' },
   { id:'docs',      label:'Documentation', icon:'📄' },
@@ -83,7 +85,7 @@ export default function App() {
 
   function handleStart(id) {
     setShowLanding(false)
-    const valid = ['home', 'trigger', 'converter', 'intel', 'docs', 'trace', 'compare']
+    const valid = ['home', 'trigger', 'converter', 'intel', 'docs', 'trace', 'compare', 'health']
     setPage(valid.includes(id) ? id : 'home')
   }
 
@@ -92,6 +94,7 @@ export default function App() {
     else if (action === 'goto-trigger') setPage('trigger')
     else if (action === 'goto-trace') setPage('trace')
     else if (action === 'goto-compare') setPage('compare')
+    else if (action === 'goto-health') setPage('health')
     else if (action === 'goto-intel') setPage('intel')
     else if (action === 'goto-converter') setPage('converter')
     else if (action === 'goto-docs') setPage('docs')
@@ -270,6 +273,7 @@ export default function App() {
           />}
           {page === 'trigger' && <LiveTrigger />}
           {page === 'compare' && <CompareView registry={registry} />}
+          {page === 'health' && <HealthCheck registry={registry} onUpload={handleFiles} />}
           {page === 'intel' && <Intelligence registry={registry} onUpload={handleFiles} onRename={renameFlow} onClear={clearAll} />}
           {page === 'converter' && <Converter />}
           {page === 'docs' && <Documentation registry={registry} onUpload={handleFiles} />}
