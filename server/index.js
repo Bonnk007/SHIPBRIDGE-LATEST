@@ -7,6 +7,7 @@ import * as dotenv from 'dotenv'
 import { generateSpecDocx, generateFromBuffer, scanTemplateBuffer, scanDefaultTemplate, readDefaultTemplate } from './specDocx.js'
 import { isAllowedUrl, buildTargetUrl } from './urlAllowlist.js'
 import { requestClientToken } from './oauthToken.js'
+import { createAccessGate } from './accessGate.js'
 import { listMessageProcessingLogs, fetchMessageTrace, fetchTracePayload } from './cpiTrace.js'
 import { buildSpecFacts, factsForSection, buildAiSpecDocx, SPEC_SECTIONS } from './specAiDoc.js'
 import { buildCombinedDocx, buildSeparateDocs, zipDocuments } from './specMultiFlow.js'
@@ -82,7 +83,6 @@ app.use(express.json({ limit: '75mb' }))
 // so a public deployment must not be wide open. Set APP_PASSWORD in the
 // environment (e.g. on Render) and every /api route except /api/health
 // requires the matching `x-shipbridge-key` header. Unset = open (local dev).
-import { timingSafeEqual } from 'crypto'
 const APP_PASSWORD = (process.env.APP_PASSWORD || '').trim()
 
 // An unset APP_PASSWORD leaves every /api route open — including /api/simulate,
@@ -96,18 +96,8 @@ if (process.env.NODE_ENV === 'production' && !APP_PASSWORD) {
   process.exit(1)
 }
 
-function keyMatches(supplied) {
-  const a = Buffer.from(String(supplied || ''))
-  const b = Buffer.from(APP_PASSWORD)
-  return a.length === b.length && timingSafeEqual(a, b)
-}
-
-app.use('/api', (req, res, next) => {
-  if (!APP_PASSWORD) return next()
-  if (req.path === '/health') return next()
-  if (keyMatches(req.headers['x-shipbridge-key'])) return next()
-  res.status(401).json({ error: 'Access key required', code: 'UNAUTHORIZED' })
-})
+const accessGate = APP_PASSWORD ? createAccessGate({ password: APP_PASSWORD }) : null
+if (accessGate) app.use('/api', accessGate)
 
 // Minimal in-memory sliding-window limiter — per IP, per bucket. Enough to
 // stop a scripted drain of the AI endpoints; not a substitute for a WAF.
@@ -131,6 +121,7 @@ function rateLimit({ windowMs, max, bucket }) {
 }
 // Sweep stale buckets so the map can't grow unbounded.
 setInterval(() => {
+  accessGate?.sweep()
   const now = Date.now()
   for (const [k, hits] of rateBuckets) {
     const live = hits.filter(t => now - t < 10 * 60_000)
