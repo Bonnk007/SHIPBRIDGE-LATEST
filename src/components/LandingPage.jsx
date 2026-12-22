@@ -31,6 +31,8 @@ const SAP = {
 const FEATURES = [
   { id: 'compare', title: 'Compare Packages', badge: 'Featured', icon: 'compare',
     desc: 'Semantic diff between two CPI package versions — grouped by sub-process, down to message-mapping field level. Answers "what shipped in this transport?" in seconds.' },
+  { id: 'health', title: 'Health Check', icon: 'health',
+    desc: 'Score an iFlow and list what to fix — missing error handling, fixed passwords, hardcoded URLs, unused files. No tenant or AI needed.' },
   { id: 'trace', title: 'Real CPI Trace', icon: 'trace',
     desc: 'Reads the actual execution trace from your tenant — real payloads, real errors, real timing — and maps every step back to your iFlow design.' },
   { id: 'trigger', title: 'Live Trigger', icon: 'trigger',
@@ -47,6 +49,7 @@ const ICONS = {
   compare:   <><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M11 18H8a2 2 0 0 1-2-2V9"/></>,
   trace:     <><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="11"/><line x1="12" y1="1" x2="12" y2="4"/></>,
   trigger:   <><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></>,
+  health:    <><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></>,
   intel:     <><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.5.5.8 1.1.9 1.8h6.2c.1-.7.4-1.3.9-1.8A7 7 0 0 0 12 2z"/></>,
   converter: <><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></>,
   docs:      <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></>,
@@ -55,7 +58,7 @@ const ICONS = {
 
 const STATS = [
   { n: '20+', label: 'Sub-processes diffed per package' },
-  { n: '6', label: 'Integrated developer tools' },
+  { n: '7', label: 'Integrated developer tools' },
   { n: '1 min', label: 'From ZIP to full spec document' },
 ]
 
@@ -181,7 +184,7 @@ export default function LandingPage({ onStart }) {
       <section style={{ maxWidth: 1120, margin: '0 auto', padding: '8px 32px 64px' }}>
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
           <h2 style={{ fontSize: 28, fontWeight: 700, margin: 0, color: SAP.text, letterSpacing: '-.01em' }}>Everything a CPI developer needs</h2>
-          <p style={{ fontSize: 15, color: SAP.sub, margin: '10px auto 0', maxWidth: 560 }}>Six tools in one accelerator, built around how integration work actually happens.</p>
+          <p style={{ fontSize: 15, color: SAP.sub, margin: '10px auto 0', maxWidth: 560 }}>Seven tools in one accelerator, built around how integration work actually happens.</p>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(330px, 1fr))', gap: 16 }}>
           {FEATURES.map((f, i) => (

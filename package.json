@@ -1,6 +1,6 @@
 {
   "name": "shipbridge",
-  "version": "48.29.0",
+  "version": "48.30.0",
   "private": true,
   "scripts": {
     "dev": "concurrently \"npm run dev:client\" \"npm run dev:server\"",
