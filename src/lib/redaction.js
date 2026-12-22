@@ -217,3 +217,28 @@ export function redactHeaders(headers) {
     )
   )
 }
+
+export const ALL_REDACTION_CATEGORIES = Object.fromEntries(REDACTION_CATEGORIES.map(c => [c.key, true]))
+
+// Raw Content Modifier tables: the same rows are already parsed into `headers`
+// and `properties`, where a sensitive row can be recognised by its name.
+const DESIGN_OMIT = new Set(['headerTable', 'propertyTable', '_debug'])
+
+/**
+ * Safe-to-send copy of a parsed iFlow step. The design side carries receiver
+ * addresses, credential aliases and Content Modifier values, so it needs the
+ * same treatment as the runtime trace.
+ */
+export function redactDesign(node, enabledCats) {
+  if (typeof node === 'string') return redactPayload(node, enabledCats)
+  if (!node || typeof node !== 'object') return node
+  if (Array.isArray(node)) return node.map(n => redactDesign(n, enabledCats))
+  const secretRow = isSensitiveKey(node.name)
+  return Object.fromEntries(Object.entries(node)
+    .filter(([k]) => !DESIGN_OMIT.has(k))
+    .map(([k, v]) => {
+      const maskable = v !== null && v !== '' && typeof v !== 'object'
+      if (maskable && (isSensitiveKey(k) || (secretRow && (k === 'value' || k === 'xpath')))) return [k, MASK]
+      return [k, redactDesign(v, enabledCats)]
+    }))
+}

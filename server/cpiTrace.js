@@ -15,6 +15,7 @@
 // All values are extracted as-is from CPI's response. We never invent fields.
 
 import { isAllowedUrl } from './urlAllowlist.js'
+import { requestClientToken } from './oauthToken.js'
 import { createHash } from 'crypto'
 
 // Small in-memory token cache — keyed by (tokenUrl + clientId) → { token, expiresAt }
@@ -32,29 +33,7 @@ async function getToken({ tokenUrl, clientId, clientSecret }) {
   const cached = tokenCache.get(key)
   if (cached && cached.expiresAt > Date.now() + 5_000) return cached.token
 
-  const { default: fetch } = await import('node-fetch')
-  const body = new URLSearchParams({
-    grant_type: 'client_credentials',
-    client_id: clientId,
-    client_secret: clientSecret || '',
-  })
-  const r = await fetch(tokenUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: body.toString(),
-    // This body contains client_secret, and node-fetch re-sends the body on a
-    // 307/308. A redirect off the allowlisted host would hand the secret to
-    // wherever it points, so surface the redirect instead of following it.
-    redirect: 'manual',
-  })
-  if (r.status >= 300 && r.status < 400) {
-    throw new Error(`Token URL redirected (HTTP ${r.status}). Point ShipBridge at the final token endpoint directly.`)
-  }
-  const data = await r.json().catch(() => ({}))
-  if (!r.ok) {
-    const msg = data.error_description || data.error || `Token request failed (HTTP ${r.status})`
-    throw new Error(msg)
-  }
+  const data = await requestClientToken({ tokenUrl, clientId, clientSecret })
   const expiresAt = Date.now() + ((data.expires_in || 3600) * 1000)
   tokenCache.set(key, { token: data.access_token, expiresAt })
   return data.access_token

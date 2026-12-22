@@ -141,7 +141,6 @@ function SpecBuilder({ flow, adapters, registry }) {
       if (t.includes('odata')) return 'XML (OData Atom)'
       if (t.includes('soap')) return 'XML (SOAP)'
       if (t.includes('jdbc')) return 'SQL XML'
-      if (t.includes('http')) return 'JSON'
       return ''
     }
     const connText = (a) => a ? `${a.type} adapter${a.address ? ` at ${a.address}` : ''}${fieldOf(a, 'Authentication') ? `, authentication: ${fieldOf(a, 'Authentication')}` : ''}${fieldOf(a, 'Credential Name') ? `, credential: ${fieldOf(a, 'Credential Name')}` : ''}.` : ''

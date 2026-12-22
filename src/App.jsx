@@ -28,6 +28,8 @@ const PAGES = [
   { id:'docs',      label:'Documentation', icon:'📄' },
 ]
 
+const isPhone = () => window.matchMedia?.('(max-width: 768px)').matches ?? false
+
 export default function App() {
   const [page, setPage] = useState('home')
   // Trace session survives tab switches so you don't re-enter credentials
@@ -42,7 +44,7 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false)
   const [cmdOpen, setCmdOpen] = useState(false)
   const [locked, setLocked] = useState(false)
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(isPhone)
   const fileRef = useRef()
 
   // Theme
@@ -235,7 +237,7 @@ export default function App() {
         />
         <main style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'auto' }}>
           {apiKeyOk === false && (
-            <div style={{ padding: '8px 20px', background: 'var(--amber-bg)', borderBottom: '1px solid var(--border)', fontSize: 14, color: 'var(--amber2)', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div style={{ padding: '8px 20px', background: 'var(--amber-bg)', borderBottom: '1px solid var(--border)', fontSize: 14, color: 'var(--amber2)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
               <strong>⚠ AI features unavailable</strong>
               Add <code style={{ background: 'var(--bg3)', padding: '1px 6px', borderRadius: 4 }}>ANTHROPIC_API_KEY=sk-ant-...</code> to your <code style={{ background: 'var(--bg3)', padding: '1px 6px', borderRadius: 4 }}>.env</code> file and restart the server.
               <button className="btn btn-ghost btn-sm" style={{ marginLeft: 'auto' }}

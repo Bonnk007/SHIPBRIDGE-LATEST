@@ -3,7 +3,8 @@
 // Non-secrets (tenantUrl/tokenUrl/clientId) in localStorage for convenience.
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
-import { redactPayload, redactTraceStep, REDACTION_CATEGORIES } from '../lib/redaction.js'
+import { redactPayload, redactTraceStep, REDACTION_CATEGORIES, redactDesign, ALL_REDACTION_CATEGORIES } from '../lib/redaction.js'
+import { layOutFlow } from '../lib/flowLayout.js'
 import { streamAI, renderMd } from '../lib/aiStream.js'
 import { deferRevoke } from '../lib/downloadUtils.js'
 
@@ -246,26 +247,19 @@ export default function TraceViewer({ registry, onUpload, traceSession, setTrace
 
   // ── AI: explain a step, or the whole run ─────────────────────────────────
   // Grounded in real facts only (locked decision #1). Payloads are redacted
-  // before they leave the browser whenever Share-safe is on — an AI call is an
-  // export, so the same rule applies as for the Markdown report.
+  // before they leave the browser on every AI call.
   const [explaining, setExplaining] = useState(false)
   const [explanation, setExplanation] = useState(null)
   const [explainScope, setExplainScope] = useState(null)  // 'step' | 'run'
   const [explainErr, setExplainErr] = useState(null)
   const abortRef = useRef(null)
-  const autoExplained = useRef(new Set())   // steps we've already auto-explained
 
-  const scrub = useCallback(
-    (t) => (t && shareSafe) ? redactPayload(t, redactCats) : t,
-    [shareSafe, redactCats])
-
-  // Payload text was already scrubbed before leaving the browser; the step
-  // object itself was not. Its Headers and ExchangeProperties are where
-  // Authorization values, SAP_ credential aliases, tenant URLs and client IDs
-  // actually live, and the server forwards both to the Anthropic API verbatim.
-  const scrubStep = useCallback(
-    (s) => (s && shareSafe) ? redactTraceStep(s, redactCats) : s,
-    [shareSafe, redactCats])
+  // Everything sent to AI is masked, whether or not Share-safe is on. The toggle
+  // controls what is shown and exported; with it on, the user's own category
+  // choices apply here too.
+  const aiCats = shareSafe ? redactCats : ALL_REDACTION_CATEGORIES
+  const scrub = useCallback((t) => t ? redactPayload(t, aiCats) : t, [aiCats])
+  const scrubStep = useCallback((s) => s ? redactTraceStep(s, aiCats) : s, [aiCats])
 
   async function runExplain(body, scope) {
     abortRef.current?.abort()
@@ -283,7 +277,7 @@ export default function TraceViewer({ registry, onUpload, traceSession, setTrace
   }
 
   function explainStep(step, i, question) {
-    const design = matchedFlow?.steps?.[step.ModelStepId] || null
+    const design = redactDesign(matchedFlow?.steps?.[step.ModelStepId], aiCats) || null
     const before = scrub(payloads[step.TraceId]?.text)
     // The next step's payload IS this step's output — that's what lets the AI
     // say what actually changed, rather than just describing the input.
@@ -293,7 +287,7 @@ export default function TraceViewer({ registry, onUpload, traceSession, setTrace
       mode: 'step', step: scrubStep(step), design,
       payloadBefore: before, payloadAfter: after,
       flowName: trace?.mpl?.IntegrationFlowName,
-      question,
+      question: scrub(question),
     }, 'step')
   }
 
@@ -311,58 +305,25 @@ export default function TraceViewer({ registry, onUpload, traceSession, setTrace
       mode: 'run', steps: list,
       designs: matchedFlow ? '(iFlow ZIP loaded — step names and kinds included per step)' : null,
       flowName: trace?.mpl?.IntegrationFlowName,
-      question,
+      question: scrub(question),
     }, 'run')
   }
 
-  // A new trace invalidates everything about the previous one's explanation,
-  // and the "already auto-explained" set must not carry across runs.
+  // A new trace invalidates everything about the previous one's explanation.
   useEffect(() => {
-    autoExplained.current.clear()
     abortRef.current?.abort()
     setExplanation(null); setExplainErr(null); setExplaining(false); setExplainScope(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trace])
 
   // Clear the explanation when the selected step changes — a stale explanation
-  // shown against a different step would be actively misleading.
-  //
-  // This used to depend on [sel] alone, so loading trace A, reading step 0's
-  // explanation, then opening trace B left A's explanation sitting above B's
-  // step 0: `sel` had not changed, so the effect never ran. The [trace] effect
-  // above now covers that case.
+  // shown against a different step would be actively misleading. AI runs only
+  // when the user presses Explain: selecting a step never sends trace data.
   useEffect(() => {
-    const s = (trace?.traceMessages || [])[sel]
-    if (s?.Error) return          // the auto-explain effect handles this one
     abortRef.current?.abort()
     setExplanation(null); setExplainErr(null); setExplaining(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sel])
-
-  // Auto-explain a failed step: if the user clicks a step that errored, they
-  // want to know why — making them click again is pure friction. Once per step.
-  //
-  // Waits for this step's payload to settle first. It used to fire immediately,
-  // while the payload auto-load was still in flight, so explainStep read an
-  // undefined payload from a stale closure and the model was asked to explain a
-  // failed step with no body — quietly producing a much worse answer.
-  // The key is the step INDEX, not `RunId:ChildCount`, which collided across
-  // sibling steps and meant only the first failed step in a run ever fired.
-  useEffect(() => {
-    const list = trace?.traceMessages || []
-    const s = list[sel]
-    if (!s?.Error) return
-    const key = `${sel}:${s.ModelStepId || ''}:${s.TraceId || ''}`
-    if (autoExplained.current.has(key)) return
-    // If this step is supposed to have a payload, wait until it has resolved.
-    if (s.TraceId && payloads[s.TraceId]?.loading !== false && !payloads[s.TraceId]?.empty
-        && !payloads[s.TraceId]?.error && payloads[s.TraceId]?.text == null) {
-      if (!payloads[s.TraceId] || payloads[s.TraceId].loading) return
-    }
-    autoExplained.current.add(key)
-    explainStep(s, sel)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sel, trace, payloads])
 
   // ═══════════ CONNECT SCREEN ═══════════
   if (!connected || !hasCreds) {
@@ -497,7 +458,7 @@ export default function TraceViewer({ registry, onUpload, traceSession, setTrace
   const mplStatus = statusOf(mpl.Status || mpl.MessageProcessingState)
 
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0 }}>
       <TopBar creds={creds} onDisconnect={() => { setConnected(false); setClientSecret('') }} shareSafe={shareSafe} setShareSafe={setShareSafe}>
         <button className="btn btn-ghost btn-sm" onClick={() => { setTrace(null); setRecent(null) }}>← Messages</button>
         <div style={{ width: 1, height: 20, background: 'var(--border)' }}/>
@@ -537,12 +498,12 @@ export default function TraceViewer({ registry, onUpload, traceSession, setTrace
           {/* Whole-run AI explanation sits above the panes — about the run, not a step */}
           {explainScope === 'run' && (explaining || explanation || explainErr) && (
             <div style={{ padding: '14px 18px 0', flexShrink: 0 }}>
-              <AiPanel text={explanation} busy={explaining} error={explainErr} shareSafe={shareSafe}
+              <AiPanel text={explanation} busy={explaining} error={explainErr}
                 scope="run" onAsk={(q) => explainRun(q)} onStop={() => abortRef.current?.abort()}
                 onDismiss={() => { setExplanation(null); setExplainErr(null); setExplainScope(null) }} />
             </div>
           )}
-          <div style={{ flex: 1, display: 'grid', gridTemplateColumns: `300px 1fr 6px ${payloadWidth}px`, minHeight: 0 }}>
+          <div className="sb-trace-panes" style={{ '--payload-w': `${payloadWidth}px` }}>
           {/* TIMELINE */}
           <div style={{ borderRight: '1px solid var(--border)', overflowY: 'auto', padding: '18px 0' }}>
             {trace.traceForbidden && (
@@ -743,9 +704,9 @@ function StepDetail({ step, mpl, design, currBody, prevBody, onExplain, explaini
         )}
       </div>
 
-      <AiPanel text={explanation} busy={explaining} error={explainErr} shareSafe={shareSafe}
+      {explainScope === 'step' && <AiPanel text={explanation} busy={explaining} error={explainErr}
         scope={explainScope} onAsk={onAsk} onStop={onStop}
-        onDismiss={onDismiss} />
+        onDismiss={onDismiss} />}
 
       {error && (
         <div style={{ padding: '14px 16px', borderRadius: 12, background: 'color-mix(in srgb, #e0645f 10%, transparent)', border: '1px solid color-mix(in srgb, #e0645f 35%, transparent)', marginBottom: 18 }}>
@@ -953,7 +914,7 @@ function PropTable({ rows, empty, elsewhere, onJump, kind }) {
 // Streamed AI output. Clearly marked as AI and visually distinct from the
 // extracted facts around it — that separation is what makes the rest of the
 // tool trustworthy.
-function AiPanel({ text, busy, error, shareSafe, scope, onAsk, onStop, onDismiss }) {
+function AiPanel({ text, busy, error, scope, onAsk, onStop, onDismiss }) {
   const blocks = useMemo(() => renderMd(text), [text])
   const [customQ, setCustomQ] = useState('')
   if (!busy && !text && !error) return null
@@ -968,7 +929,7 @@ function AiPanel({ text, busy, error, shareSafe, scope, onAsk, onStop, onDismiss
         <span style={{ ...microLabel, color: 'var(--blue)' }}>
           AI · {scope === 'run' ? 'WHOLE RUN' : 'THIS STEP'}
         </span>
-        {shareSafe && <span style={{ fontSize: 11, fontWeight: 800, color: '#e8a54b' }}>REDACTED</span>}
+        <span style={{ fontSize: 11, fontWeight: 800, color: '#e8a54b' }}>REDACTED</span>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
           {busy && <button className="btn btn-ghost btn-sm" style={{ fontSize: 12.5 }} onClick={onStop}>Stop</button>}
           {!busy && onDismiss && <button className="btn btn-ghost btn-sm" style={{ fontSize: 12.5 }} onClick={onDismiss}>✕ Close</button>}
@@ -1102,74 +1063,6 @@ function FlowDiagram({ flow }) {
       </div>
     </div>
   )
-}
-
-// Layered layout: longest-path from start assigns each node to a column,
-// then nodes in the same column stack vertically. Good enough for typical
-// integration flows (linear + a few branches); doesn't try to be dagre.
-function layOutFlow(flow) {
-  const stepMap = flow?.steps
-  if (!stepMap) return null
-  const nodes = Object.values(stepMap).filter(Boolean)
-  if (!nodes.length) return null
-
-  const edges = (flow.edges || []).filter(e => e.sourceRef && e.targetRef && stepMap[e.sourceRef] && stepMap[e.targetRef])
-  const outgoing = new Map()
-  const incoming = new Map()
-  for (const e of edges) {
-    if (!outgoing.has(e.sourceRef)) outgoing.set(e.sourceRef, [])
-    if (!incoming.has(e.targetRef)) incoming.set(e.targetRef, [])
-    outgoing.get(e.sourceRef).push(e.targetRef)
-    incoming.get(e.targetRef).push(e.sourceRef)
-  }
-
-  // Longest-path depth = column. Nodes with no incoming edges start at 0.
-  // Iterative relaxation, capped so cycles don't loop forever.
-  const depth = new Map(nodes.map(n => [n.id, 0]))
-  const maxIters = nodes.length * 2
-  for (let k = 0; k < maxIters; k++) {
-    let changed = false
-    for (const e of edges) {
-      const d = (depth.get(e.sourceRef) || 0) + 1
-      if (d > (depth.get(e.targetRef) || 0)) { depth.set(e.targetRef, d); changed = true }
-    }
-    if (!changed) break
-  }
-
-  // Group nodes by column, stack vertically within each column
-  const cols = new Map()
-  for (const n of nodes) {
-    const d = depth.get(n.id) || 0
-    if (!cols.has(d)) cols.set(d, [])
-    cols.get(d).push(n)
-  }
-  const colOrder = [...cols.keys()].sort((a, b) => a - b)
-
-  const NODE_W = 130, NODE_H = 42, COL_GAP = 55, ROW_GAP = 12, PAD = 20
-  const laidNodes = []
-  const pos = new Map()
-  let maxRows = 0
-  colOrder.forEach((col, ci) => {
-    const list = cols.get(col)
-    maxRows = Math.max(maxRows, list.length)
-    list.forEach((n, ri) => {
-      const x = PAD + NODE_W/2 + ci * (NODE_W + COL_GAP)
-      const y = PAD + NODE_H/2 + ri * (NODE_H + ROW_GAP)
-      pos.set(n.id, { x, y })
-      laidNodes.push({ ...n, x, y, w: NODE_W, h: NODE_H })
-    })
-  })
-
-  const laidEdges = edges.map(e => {
-    const a = pos.get(e.sourceRef), b = pos.get(e.targetRef)
-    if (!a || !b) return null
-    // Enter/exit through the vertical midline of each box
-    return { x1: a.x + NODE_W/2, y1: a.y, x2: b.x - NODE_W/2 - 2, y2: b.y }
-  }).filter(Boolean)
-
-  const width  = PAD * 2 + colOrder.length * NODE_W + (colOrder.length - 1) * COL_GAP
-  const height = PAD * 2 + maxRows * NODE_H + (maxRows - 1) * ROW_GAP
-  return { nodes: laidNodes, edges: laidEdges, width, height }
 }
 
 // Deterministic per-step "what changed" scan. Compares each step's headers,

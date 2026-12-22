@@ -13,7 +13,7 @@ Everything is parsed locally in your browser. The only data that leaves your mac
 ### Real Trace — *the CPI black-box flight recorder*
 Connect to your CPI tenant with a BTP service key, pick a recent message (or paste a MessageGuid), and read the actual trace: real payloads at each step, headers and properties, error context on failed steps, timing per step. Every trace step is mapped back to your parsed iFlow design so you see the script name, mapping name, adapter type, and ProcessDirect address alongside CPI's runtime data.
 
-Two modes for redaction: Personal (no masking, your own debug view) and Share-safe (required before export or AI). Share-safe masks credentials and tokens, hostnames and tenant URLs (any host, not just `*.hana.ondemand.com`), emails and BTP client IDs — across payloads, HTTP and message headers, exchange properties, and CPI error text, which is where credential aliases and receiver endpoints usually show up.
+Two modes for redaction: Personal (no masking, your own debug view) and Share-safe (turn on before sharing a report; AI calls are always masked). Share-safe masks credentials and tokens, hostnames and tenant URLs (any host, not just `*.hana.ondemand.com`), emails and BTP client IDs — across payloads, HTTP and message headers, exchange properties, and CPI error text, which is where credential aliases and receiver endpoints usually show up.
 
 Requires Trace log level enabled on the iFlow in CPI Web UI (auto-resets after 10 minutes).
 
@@ -63,7 +63,7 @@ NODE_ENV=production npm start       # server serves the built client
 ## Security notes
 
 - **iFlow parsing is local.** ZIPs are unpacked and analyzed in the browser; the files are not uploaded to a server.
-- **What is sent to AI:** script and payload snippets for the steps you analyze, plus questionnaire context for Spec Builder. With Share-safe on, payloads, headers, exchange properties and error text are all masked before they leave the browser. Do not use sensitive production data — use masked payloads for client demos.
+- **What is sent to AI:** script and payload snippets for the steps you analyze, plus questionnaire context for Spec Builder. In Real Trace, AI runs only when you click Explain, and payloads, headers, exchange properties, error text and iFlow config are always masked before they leave the browser. Do not use sensitive production data — use masked payloads for client demos.
 - **Live Trigger talks to a real tenant.** Requests go to the host you configure, through a server-side allowlist. Credentials are used per-request and are not persisted.
 - **Real Trace credentials.** The CPI service-key Client Secret stays in browser memory only — cleared on page refresh, never written to disk. The non-secret values (tenant URL, token URL, client ID) are saved locally so you don't re-type them every time.
 - **No secrets are stored server-side.** All tenant credentials live on your machine. The Express server never logs request bodies that contain credentials.

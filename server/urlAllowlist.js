@@ -16,6 +16,22 @@ function loopbackAllowed() {
   return process.env.NODE_ENV !== 'production'
 }
 
+/**
+ * Join a tenant host and an endpoint path. Returns null unless the result is on
+ * the allowlist AND still points at the origin that was given: plain string
+ * concatenation let a path like `.evil.com/x` or `@evil.com/x` change the host.
+ */
+export function buildTargetUrl(host, path) {
+  try {
+    const base = new URL(String(host).trim())
+    if (base.username || base.password || base.search || base.hash) return null
+    const p = String(path || '').trim()
+    const url = new URL(base.href.replace(/\/+$/, '') + (p.startsWith('/') ? p : '/' + p))
+    if (url.origin !== base.origin || !isAllowedUrl(url.href)) return null
+    return url.href
+  } catch { return null }
+}
+
 export function isAllowedUrl(rawUrl) {
   try {
     const p = new URL(rawUrl)

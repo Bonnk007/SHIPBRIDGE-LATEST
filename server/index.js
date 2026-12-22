@@ -5,7 +5,8 @@ import { dirname, join } from 'path'
 import { existsSync } from 'fs'
 import * as dotenv from 'dotenv'
 import { generateSpecDocx, generateFromBuffer, scanTemplateBuffer, scanDefaultTemplate, readDefaultTemplate } from './specDocx.js'
-import { isAllowedUrl } from './urlAllowlist.js'
+import { isAllowedUrl, buildTargetUrl } from './urlAllowlist.js'
+import { requestClientToken } from './oauthToken.js'
 import { listMessageProcessingLogs, fetchMessageTrace, fetchTracePayload } from './cpiTrace.js'
 import { buildSpecFacts, factsForSection, buildAiSpecDocx, SPEC_SECTIONS } from './specAiDoc.js'
 import { buildCombinedDocx, buildSeparateDocs, zipDocuments } from './specMultiFlow.js'
@@ -220,25 +221,12 @@ app.post('/api/simulate', async (req, res) => {
 app.post('/api/live-trigger-token', async (req, res) => {
   const { tokenUrl, clientId, clientSecret } = req.body
   if (!tokenUrl || !clientId) return res.status(400).json({ error: 'tokenUrl and clientId required' })
-  if (!isAllowedUrl(tokenUrl)) return res.status(400).json({ error: 'Token URL must use https://' })
 
   try {
-    const { default: fetch } = await import('node-fetch')
-    const body = new URLSearchParams({
-      grant_type: 'client_credentials',
-      client_id: clientId,
-      client_secret: clientSecret || '',
-    })
-    const r = await fetch(tokenUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: body.toString(),
-    })
-    const data = await r.json()
-    if (!r.ok) return res.status(r.status).json({ error: data.error_description || data.error || 'Token request failed' })
+    const data = await requestClientToken({ tokenUrl, clientId, clientSecret })
     res.json({ access_token: data.access_token, token_type: data.token_type, expires_in: data.expires_in })
   } catch (err) {
-    res.status(500).json({ error: 'OAuth2 error: ' + err.message })
+    res.status(err.status || 500).json({ error: 'OAuth2 error: ' + err.message })
   }
 })
 
@@ -260,10 +248,11 @@ app.post('/api/live-trigger', async (req, res) => {
       code: 'INVALID_HOST',
     })
   }
+  const url = buildTargetUrl(host, urlPath || '/http/trigger')
+  if (!url) return res.status(400).json({ error: 'Invalid host or endpoint path.', code: 'INVALID_URL' })
 
   try {
     const { default: fetch } = await import('node-fetch')
-    const url   = `${host.replace(/\/$/, '')}${urlPath || '/http/trigger'}`
     const start = Date.now()
 
     // Build auth — credentials stay in memory, never logged
